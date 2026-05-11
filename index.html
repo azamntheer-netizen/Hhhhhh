@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>كويز النباتات التفاعلي</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* ألوان مخصصة مستوحاة من الطبيعة */
+        :root {
+            --leaf-green: #4ade80;
+            --dark-green: #166534;
+            --wood-brown: #854d0e;
+            --sun-yellow: #facc15;
+            --danger-red: #ef4444;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #e0f2fe 0%, #bbf7d0 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* تأثيرات حركية */
+        @keyframes float {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+            100% { transform: translateY(0px); }
+        }
+
+        .floating {
+            animation: float 3s ease-in-out infinite;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            50% { transform: translateX(10px); }
+            75% { transform: translateX(-10px); }
+        }
+
+        .shake {
+            animation: shake 0.4s ease-in-out;
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0.5); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .pop-in {
+            animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+
+        /* تصميم الأزرار */
+        .option-btn {
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+        
+        .option-btn:hover:not(:disabled) {
+            transform: translateY(-2px) scale(1.02);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+
+        .option-correct {
+            background-color: var(--leaf-green) !important;
+            color: white !important;
+            border-color: var(--dark-green) !important;
+            transform: scale(1.05);
+        }
+
+        .option-wrong {
+            background-color: var(--danger-red) !important;
+            color: white !important;
+            border-color: darkred !important;
+        }
+
+        /* نظام القصاصات الاحتفالية (Confetti) */
+        .confetti {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            background-color: #facc15;
+            z-index: 100;
+            pointer-events: none;
+            border-radius: 50%;
+        }
+
+        /* شاشة التنبيه اللطيف للخطأ */
+        #feedback-overlay {
+            backdrop-filter: blur(4px);
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center p-4">
+
+    <!-- حاوية اللعبة الرئيسية -->
+    <div class="relative w-full max-w-2xl bg-white rounded-3xl shadow-2xl overflow-hidden border-4 border-green-200">
+        
+        <!-- زينة في الخلفية -->
+        <div class="absolute top-0 right-0 p-4 text-4xl opacity-20 floating pointer-events-none">🌿</div>
+        <div class="absolute bottom-0 left-0 p-4 text-4xl opacity-20 floating pointer-events-none" style="animation-delay: 1s;">🌻</div>
+
+        <!-- 1. شاشة البداية -->
+        <div id="start-screen" class="p-8 md:p-12 text-center flex flex-col items-center justify-center min-h-[400px]">
+            <div class="text-6xl mb-4 floating">🌳</div>
+            <h1 class="text-4xl md:text-5xl font-extrabold text-green-800 mb-4 drop-shadow-sm">كويز النباتات</h1>
+            <p class="text-lg text-gray-600 mb-8 max-w-md">هيا بنا في رحلة ممتعة لنتعلم عن أصدقائنا النباتات! هل أنت مستعد للتحدي؟</p>
+            <button onclick="startGame()" class="bg-yellow-400 hover:bg-yellow-500 text-yellow-900 font-bold text-xl py-4 px-10 rounded-full shadow-lg transition-transform transform hover:scale-110 flex items-center gap-2">
+                ابدأ اللعب الآن 🚀
+            </button>
+        </div>
+
+        <!-- 2. شاشة الكويز -->
+        <div id="quiz-screen" class="hidden p-6 md:p-8 min-h-[450px] flex flex-col relative">
+            
+            <!-- شريط التقدم -->
+            <div class="mb-6">
+                <div class="flex justify-between text-sm font-bold text-green-700 mb-2">
+                    <span id="question-counter">السؤال 1 من 10</span>
+                    <span id="score-display">النقاط: 0</span>
+                </div>
+                <div class="w-full bg-gray-200 rounded-full h-4 overflow-hidden border border-green-100">
+                    <div id="progress-bar" class="bg-gradient-to-r from-green-400 to-green-600 h-4 rounded-full transition-all duration-500" style="width: 10%"></div>
+                </div>
+            </div>
+
+            <!-- السؤال -->
+            <div class="flex-grow flex flex-col justify-center">
+                <h2 id="question-text" class="text-2xl md:text-3xl font-bold text-gray-800 text-center mb-8 leading-tight">
+                    <!-- سيتم حقن السؤال هنا -->
+                </h2>
+
+                <!-- الخيارات -->
+                <div id="options-container" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <!-- سيتم حقن الخيارات هنا -->
+                </div>
+            </div>
+
+            <!-- نافذة الإجابة الخاطئة المنبثقة -->
+            <div id="feedback-overlay" class="hidden absolute inset-0 bg-white/80 z-50 flex items-center justify-center pop-in rounded-3xl">
+                <div class="bg-red-50 border-2 border-red-200 p-6 rounded-2xl shadow-xl text-center max-w-sm mx-4">
+                    <div class="text-6xl mb-2">🙎‍♀️💔</div>
+                    <h3 class="text-2xl font-bold text-red-600 mb-2">إجابة خاطئة!</h3>
+                    <p class="text-gray-700 mb-4 font-medium">لا بأس، حاول مرة أخرى لتكتشف الإجابة الصحيحة.</p>
+                    <button onclick="hideFeedback()" class="bg-red-500 hover:bg-red-600 text-white font-bold py-2 px-6 rounded-full transition-colors">
+                        حسناً، سأحاول مجدداً
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. شاشة النتيجة -->
+        <div id="result-screen" class="hidden p-8 md:p-12 text-center flex flex-col items-center justify-center min-h-[400px]">
+            <div id="result-emoji" class="text-7xl mb-4 pop-in">🏆</div>
+            <h2 class="text-4xl font-extrabold text-green-800 mb-2">اكتمل التحدي!</h2>
+            <p class="text-xl text-gray-600 mb-6">لقد أجبت بشكل صحيح من المحاولة الأولى على:</p>
+            
+            <div class="text-5xl font-black text-yellow-500 mb-8 drop-shadow-md pop-in" style="animation-delay: 0.2s;">
+                <span id="final-score">0</span> / 10
+            </div>
+
+            <p id="result-message" class="text-lg font-bold text-green-700 mb-8 pop-in" style="animation-delay: 0.4s;">
+                <!-- سيتم حقن رسالة النتيجة هنا -->
+            </p>
+
+            <button onclick="restartGame()" class="bg-green-600 hover:bg-green-700 text-white font-bold text-xl py-3 px-8 rounded-full shadow-lg transition-transform transform hover:scale-105 flex items-center gap-2 pop-in" style="animation-delay: 0.6s;">
+                العب مرة أخرى 🔄
+            </button>
+        </div>
+
+    </div>
+
+    <!-- كود الجافاسكربت لتشغيل اللعبة -->
+    <script>
+        // 1. قاعدة بيانات الأسئلة
+        const questionsData = [
+            {
+                question: "ما الجزء المسؤول عن امتصاص الماء والمعادن في النبات؟",
+                options: ["الأوراق 🍃", "الجذور 🪢", "الأزهار 🌸", "الساق 🎋"],
+                correctAnswer: 1
+            },
+            {
+                question: "ماذا تحتاج النباتات لصنع الغذاء الخاص بها؟",
+                options: ["التربة والظل فقط", "الماء وضوء الشمس والهواء ☀️💧", "السكر والملح", "الحشرات فقط 🐛"],
+                correctAnswer: 1
+            },
+            {
+                question: "ما اسم العملية العجيبة التي يصنع فيها النبات غذاءه؟",
+                options: ["التنفس", "الهضم", "البناء الضوئي 🌞", "التبخر"],
+                correctAnswer: 2
+            },
+            {
+                question: "أي من هذه النباتات تُعتبر شجرة ضخمة؟",
+                options: ["النعناع", "التفاح 🍎", "العشب 🌱", "الفراولة 🍓"],
+                correctAnswer: 1
+            },
+            {
+                question: "ما هي الفائدة الرئيسية لأوراق النبات؟",
+                options: ["امتصاص الماء من الأرض", "تثبيت النبات في التربة", "صنع الغذاء للنبات (مطبخ النبات) 👨‍🍳", "تحمل الأزهار"],
+                correctAnswer: 2
+            },
+            {
+                question: "ما هو الغاز الذي تأخذه النباتات من الهواء لتتنفس وتصنع الغذاء؟",
+                options: ["الأكسجين", "ثاني أكسيد الكربون 💨", "النيتروجين", "الهيليوم"],
+                correctAnswer: 1
+            },
+            {
+                question: "ما هو الغاز المفيد الذي تنتجه النباتات ونتنفسه نحن البشر؟",
+                options: ["ثاني أكسيد الكربون", "الأكسجين 🫁", "الهيدروجين", "الدخان"],
+                correctAnswer: 1
+            },
+            {
+                question: "أي جزء من النبات يتحول إلى ثمرة لذيذة نأكلها؟",
+                options: ["الجذر", "الورقة", "الساق", "الزهرة 🌺"],
+                correctAnswer: 3
+            },
+            {
+                question: "ما هي المادة السحرية التي تعطي النباتات لونها الأخضر الجميل؟",
+                options: ["الكلوروفيل 🧪", "البلاستيك", "السكر", "الفيتامينات"],
+                correctAnswer: 0
+            },
+            {
+                question: "ما هي وظيفة الساق (الجذع) في النبات؟",
+                options: ["صنع الغذاء", "حمل النبات ونقل الماء من الجذور 🚚", "جذب النحل", "النوم"],
+                correctAnswer: 1
+            }
+        ];
+
+        // 2. متغيرات حالة اللعبة
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let isFirstTryForCurrentQuestion = true;
+        let isWaitingForNext = false;
+
+        // 3. عناصر واجهة المستخدم
+        const startScreen = document.getElementById('start-screen');
+        const quizScreen = document.getElementById('quiz-screen');
+        const resultScreen = document.getElementById('result-screen');
+        const questionText = document.getElementById('question-text');
+        const optionsContainer = document.getElementById('options-container');
+        const progressBar = document.getElementById('progress-bar');
+        const questionCounter = document.getElementById('question-counter');
+        const scoreDisplay = document.getElementById('score-display');
+        const feedbackOverlay = document.getElementById('feedback-overlay');
+        const finalScoreText = document.getElementById('final-score');
+        const resultMessage = document.getElementById('result-message');
+        const resultEmoji = document.getElementById('result-emoji');
+
+        // 4. الوظائف الأساسية للعبة
+
+        function startGame() {
+            // إعادة ضبط المتغيرات
+            currentQuestionIndex = 0;
+            score = 0;
+            isFirstTryForCurrentQuestion = true;
+            isWaitingForNext = false;
+            scoreDisplay.textContent = `النقاط: ${score}`;
+            
+            // تبديل الشاشات
+            startScreen.classList.add('hidden');
+            resultScreen.classList.add('hidden');
+            quizScreen.classList.remove('hidden');
+            quizScreen.classList.add('pop-in');
+
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            // تحديث حالة السؤال الجديد
+            isFirstTryForCurrentQuestion = true;
+            isWaitingForNext = false;
+            
+            const currentQuestion = questionsData[currentQuestionIndex];
+            
+            // تحديث النصوص والشريط
+            questionText.textContent = currentQuestion.question;
+            questionCounter.textContent = `السؤال ${currentQuestionIndex + 1} من ${questionsData.length}`;
+            
+            // حساب التقدم (مثلاً السؤال الأول يملأ 10%)
+            const progress = ((currentQuestionIndex + 1) / questionsData.length) * 100;
+            progressBar.style.width = `${progress}%`;
+
+            // تفريغ وبناء الخيارات
+            optionsContainer.innerHTML = '';
+            
+            currentQuestion.options.forEach((optionText, index) => {
+                const button = document.createElement('button');
+                button.className = 'option-btn bg-white border-2 border-green-200 text-green-800 font-semibold py-4 px-6 rounded-xl text-lg w-full text-right hover:bg-green-50';
+                button.textContent = optionText;
+                button.onclick = () => checkAnswer(index, button);
+                optionsContainer.appendChild(button);
+            });
+        }
+
+        function checkAnswer(selectedIndex, buttonElement) {
+            if (isWaitingForNext) return; // منع الضغط المتعدد أثناء الانتظار
+
+            const currentQuestion = questionsData[currentQuestionIndex];
+            const correctIndex = currentQuestion.correctAnswer;
+            const allButtons = optionsContainer.querySelectorAll('.option-btn');
+
+            if (selectedIndex === correctIndex) {
+                // --- الإجابة صحيحة ---
+                isWaitingForNext = true;
+                
+                // إضافة النقاط إذا كانت هذه هي المحاولة الأولى
+                if (isFirstTryForCurrentQuestion) {
+                    score++;
+                    scoreDisplay.textContent = `النقاط: ${score}`;
+                }
+
+                // تأثيرات بصرية للزر الصحيح
+                buttonElement.classList.add('option-correct');
+                
+                // تشغيل تأثير الاحتفال
+                createConfetti();
+
+                // الانتقال للسؤال التالي بعد تأخير بسيط
+                setTimeout(() => {
+                    currentQuestionIndex++;
+                    if (currentQuestionIndex < questionsData.length) {
+                        loadQuestion();
+                    } else {
+                        showResults();
+                    }
+                }, 1500);
+
+            } else {
+                // --- الإجابة خاطئة ---
+                isFirstTryForCurrentQuestion = false; // خسر النقطة لهذا السؤال
+                
+                // تأثيرات بصرية للزر الخاطئ
+                buttonElement.classList.add('option-wrong', 'shake');
+                
+                // إزالة كلاس الاهتزاز بعد انتهاء الحركة حتى يمكن تشغيلها مجدداً
+                setTimeout(() => {
+                    buttonElement.classList.remove('shake');
+                }, 400);
+
+                // إظهار البنت الحزينة والتنبيه
+                feedbackOverlay.classList.remove('hidden');
+            }
+        }
+
+        function hideFeedback() {
+            feedbackOverlay.classList.add('hidden');
+        }
+
+        function showResults() {
+            quizScreen.classList.add('hidden');
+            resultScreen.classList.remove('hidden');
+            
+            finalScoreText.textContent = score;
+
+            // تحديد الرسالة بناءً على النتيجة
+            if (score === 10) {
+                resultEmoji.textContent = "👑🌿";
+                resultMessage.textContent = "ممتاز! أنت عالم نباتات حقيقي ومبدع!";
+            } else if (score >= 7) {
+                resultEmoji.textContent = "🌟🌱";
+                resultMessage.textContent = "عمل رائع! لديك معلومات جيدة جداً عن الطبيعة.";
+            } else if (score >= 4) {
+                resultEmoji.textContent = "👍🍀";
+                resultMessage.textContent = "جيد! لقد تعلمت أشياء جديدة اليوم.";
+            } else {
+                resultEmoji.textContent = "📚🌱";
+                resultMessage.textContent = "لا بأس! الطبيعة مليئة بالأسرار، العب مرة أخرى لتتعلم أكثر.";
+            }
+        }
+
+        function restartGame() {
+            startGame();
+        }
+
+        // 5. نظام القصاصات الاحتفالية (Confetti Engine)
+        function createConfetti() {
+            const colors = ['#4ade80', '#166534', '#facc15', '#fbbf24', '#ffffff'];
+            const container = document.body;
+            
+            for (let i = 0; i < 50; i++) {
+                const confetti = document.createElement('div');
+                confetti.classList.add('confetti');
+                
+                // ألوان عشوائية مستوحاة من الطبيعة
+                confetti.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                
+                // أماكن ابتدائية عشوائية في منتصف الشاشة العلوي
+                confetti.style.left = Math.random() * 100 + 'vw';
+                confetti.style.top = '-10px';
+                
+                // أحجام عشوائية
+                const size = Math.random() * 10 + 5;
+                confetti.style.width = size + 'px';
+                confetti.style.height = (size * 1.2) + 'px'; // شكل مستطيل قليلاً
+
+                // سرعات واتجاهات عشوائية
+                const animationDuration = Math.random() * 3 + 2;
+                const moveX = (Math.random() - 0.5) * 200; // حركة يمين ويسار
+                
+                container.appendChild(confetti);
+
+                // تطبيق الحركة باستخدام Web Animations API
+                confetti.animate([
+                    { transform: 'translate3d(0,0,0) rotate(0deg)', opacity: 1 },
+                    { transform: `translate3d(${moveX}px, 100vh, 0) rotate(${Math.random() * 720}deg)`, opacity: 0 }
+                ], {
+                    duration: animationDuration * 1000,
+                    easing: 'cubic-bezier(.37,0,.63,1)',
+                    fill: 'forwards'
+                });
+
+                // تنظيف العناصر بعد انتهاء الحركة
+                setTimeout(() => {
+                    confetti.remove();
+                }, animationDuration * 1000);
+            }
+        }
+    </script>
+</body>
+</html>
